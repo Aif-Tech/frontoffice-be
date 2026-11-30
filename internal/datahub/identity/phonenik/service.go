@@ -80,6 +80,8 @@ func (svc *service) PhoneNIK(authCtx *model.AuthContext, reqBody *phoneNIKReques
 		return nil, err
 	}
 
+	reqBody.Platform = constant.WebPlatform
+	reqBody.JobID = jobRes.JobId
 	// todo: remove
 	dummyTrxId := helper.GenerateTrx(constant.TrxIdPhoneNIK)
 	if err := svc.dummyLogTrans(&phoneNIKContext{
@@ -250,7 +252,7 @@ func (svc *service) processSinglePhoneNIK(params *phoneNIKContext) error {
 }
 
 func (svc *service) logFailedTransaction(params *phoneNIKContext, trxId, msg string, status int) error {
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:  trxId,
 		MemberID:       params.MemberId,
 		CompanyID:      params.CompanyId,
@@ -258,27 +260,18 @@ func (svc *service) logFailedTransaction(params *phoneNIKContext, trxId, msg str
 		ProductGroupID: params.ProductGroupId,
 		JobID:          params.JobId,
 		Message:        msg,
-		Status:         status,
+		StatusCode:     status,
 		Success:        false,
 		LoanNo:         params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Input:    params.Request,
-			DateTime: time.Now().Format(constant.FormatDateAndTime),
-		},
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Request:        params.Request,
+		RequestTime:    time.Now(),
+		ResponseTime:   time.Now(),
 	})
 }
 
 // todo: remove
 func (svc *service) dummyLogTrans(params *phoneNIKContext, dummyTrxId string) error {
-	status := "not match"
-	if params.Request.Phone == "08111111110" && params.Request.NIK == "3576014403910003" {
-		status = "match"
-	}
-
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:  dummyTrxId,
 		MemberID:       params.MemberId,
 		CompanyID:      params.CompanyId,
@@ -286,21 +279,12 @@ func (svc *service) dummyLogTrans(params *phoneNIKContext, dummyTrxId string) er
 		ProductGroupID: params.ProductGroupId,
 		JobID:          params.JobId,
 		Message:        constant.Success,
-		Status:         http.StatusOK,
+		StatusCode:     http.StatusOK,
 		Success:        true,
 		LoanNo:         params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Data: dataPhoneNIKAPI{
-				Status: status,
-			},
-			Input:           params.Request,
-			TransactionId:   dummyTrxId,
-			PricingStrategy: "FREE",
-			DateTime:        time.Now().Format(constant.FormatDateAndTime),
-		},
-		Data:         params.Data,
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Data:           params.Data,
+		Request:        params.Request,
+		RequestTime:    time.Now(),
+		ResponseTime:   time.Now(),
 	})
 }

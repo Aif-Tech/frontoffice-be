@@ -34,7 +34,7 @@ type Repository interface {
 	GetLogsScoreezyByMonthAPI(companyId, month string) ([]*LogTransScoreezy, error)
 
 	// product catalog
-	CreateLogTransAPI(req *LogTransProCatRequest) error
+	CreateLogTransAPI(req *LogTransDatahubRequest) error
 	GetLogTransByCompanyAPI(jobId, productId, companyId, pricingStrategy, productSlug, applyDedup, month, year string) ([]*LogTransProductCatalog, error)
 	ProcessedLogCountAPI(jobId string) (*getProcessedCountResp, error)
 	UpdateLogTransAPI(transId string, req map[string]interface{}) error
