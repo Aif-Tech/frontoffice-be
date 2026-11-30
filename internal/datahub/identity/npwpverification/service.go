@@ -230,7 +230,7 @@ func (svc *service) processNPWPVerification(params *npwpVerificationContext) err
 }
 
 func (svc *service) logFailedTransaction(params *npwpVerificationContext, trxId, msg string, status int) error {
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:  trxId,
 		MemberID:       params.MemberId,
 		CompanyID:      params.CompanyId,
@@ -238,15 +238,11 @@ func (svc *service) logFailedTransaction(params *npwpVerificationContext, trxId,
 		ProductGroupID: params.ProductGroupId,
 		JobID:          params.JobId,
 		Message:        msg,
-		Status:         status,
+		StatusCode:     status,
 		Success:        false,
 		LoanNo:         params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Input:    params.Request,
-			DateTime: time.Now().Format(constant.FormatDateAndTime),
-		},
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Request:        params.Request,
+		RequestTime:    time.Now(),
+		ResponseTime:   time.Now(),
 	})
 }

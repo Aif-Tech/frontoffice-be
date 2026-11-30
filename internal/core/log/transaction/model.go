@@ -53,7 +53,7 @@ type LogTransProductCatalog struct {
 	CreatedAt       time.Time      `json:"created_at" format:"date-time"`
 }
 
-type LogTransProCatRequest struct {
+type LogTransDatahubRequest struct {
 	TransactionID   string        `json:"transaction_id"`
 	MemberID        uint          `json:"member_id"`
 	CompanyID       uint          `json:"company_id"`
@@ -61,10 +61,9 @@ type LogTransProCatRequest struct {
 	JobID           uint          `json:"job_id"`
 	ProductID       uint          `json:"product_id"`
 	ProductGroupID  uint          `json:"product_group_id"`
-	RequestBody     any           `json:"request_body" swaggertype:"object"`
-	ResponseBody    *ResponseBody `json:"response_body" swaggertype:"object"`
+	Request         any           `json:"request" swaggertype:"object"`
 	Data            any           `json:"data" swaggertype:"object"`
-	Status          int           `json:"status"`
+	StatusCode      int           `json:"status_code"`
 	Success         bool          `json:"success"` // true or false
 	Message         string        `json:"message"`
 	PricingStrategy string        `json:"pricing_strategy"` //PAY , FREE

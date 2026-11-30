@@ -232,7 +232,7 @@ func (svc *service) processTaxScore(params *taxScoreContext) error {
 }
 
 func (svc *service) logFailedTransaction(params *taxScoreContext, trxId, msg string, status int) error {
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:  trxId,
 		MemberID:       params.MemberId,
 		CompanyID:      params.CompanyId,
@@ -240,15 +240,11 @@ func (svc *service) logFailedTransaction(params *taxScoreContext, trxId, msg str
 		ProductGroupID: params.ProductGroupId,
 		JobID:          params.JobId,
 		Message:        msg,
-		Status:         status,
+		StatusCode:     status,
 		Success:        false,
 		LoanNo:         params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Input:    params.Request,
-			DateTime: time.Now().Format(constant.FormatDateAndTime),
-		},
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Request:        params.Request,
+		RequestTime:    time.Now(),
+		ResponseTime:   time.Now(),
 	})
 }

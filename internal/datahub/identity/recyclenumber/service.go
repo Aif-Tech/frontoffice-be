@@ -67,6 +67,8 @@ func (svc *service) RecycleNumber(authCtx *model.AuthContext, reqBody *recycleNu
 	}
 	jobIdStr := helper.ConvertUintToString(jobRes.JobId)
 
+	reqBody.Platform = constant.WebPlatform
+	reqBody.JobID = jobRes.JobId
 	// todo: remove
 	dummyTrxId := helper.GenerateTrx(constant.TrxIdRecycleNumber)
 	if err := svc.dummyLogTrans(&recycleNumberContext{
@@ -248,7 +250,7 @@ func (svc *service) processSingleRecycleNumber(params *recycleNumberContext) err
 }
 
 func (svc *service) logFailedTransaction(params *recycleNumberContext, trxId, msg string, status int) error {
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:  trxId,
 		MemberID:       params.MemberId,
 		CompanyID:      params.CompanyId,
@@ -256,16 +258,12 @@ func (svc *service) logFailedTransaction(params *recycleNumberContext, trxId, ms
 		ProductGroupID: params.ProductGroupId,
 		JobID:          params.JobId,
 		Message:        msg,
-		Status:         status,
+		StatusCode:     status,
 		Success:        false,
 		LoanNo:         params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Input:    params.Request,
-			DateTime: time.Now().Format(constant.FormatDateAndTime),
-		},
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Request:        params.Request,
+		RequestTime:    time.Now(),
+		ResponseTime:   time.Now(),
 	})
 }
 
@@ -276,7 +274,7 @@ func (svc *service) dummyLogTrans(params *recycleNumberContext, dummyTrxId strin
 		status = "phone number has been recycled"
 	}
 
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:  dummyTrxId,
 		MemberID:       params.MemberId,
 		CompanyID:      params.CompanyId,
@@ -284,21 +282,12 @@ func (svc *service) dummyLogTrans(params *recycleNumberContext, dummyTrxId strin
 		ProductGroupID: params.ProductGroupId,
 		JobID:          params.JobId,
 		Message:        constant.Success,
-		Status:         http.StatusOK,
+		StatusCode:     http.StatusOK,
 		Success:        true,
 		LoanNo:         params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Data: dataRecycleNumberAPI{
-				Status: status,
-			},
-			Input:           params.Request,
-			TransactionId:   dummyTrxId,
-			PricingStrategy: "FREE",
-			DateTime:        time.Now().Format(constant.FormatDateAndTime),
-		},
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Request:        params.Request,
+		RequestTime:    time.Now(),
+		ResponseTime:   time.Now(),
 		Data: dataRecycleNumberAPI{
 			Status: status,
 		},

@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-func (repo *repository) CreateLogTransAPI(payload *LogTransProCatRequest) error {
+func (repo *repository) CreateLogTransAPI(payload *LogTransDatahubRequest) error {
 	url := fmt.Sprintf("%s/api/core/logging/transaction/datahub", repo.cfg.App.AifcoreHost)
 
 	bodyBytes, err := repo.marshalFn(payload)

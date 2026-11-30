@@ -148,7 +148,7 @@ func TestProcessedLogCountAPI(t *testing.T) {
 }
 
 func TestCreateLogTransAPI(t *testing.T) {
-	addLogReq := &LogTransProCatRequest{}
+	addLogReq := &LogTransDatahubRequest{}
 
 	t.Run(constant.TestCaseSuccess, func(t *testing.T) {
 		mockData := model.AifcoreAPIResponse[any]{

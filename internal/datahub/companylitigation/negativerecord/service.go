@@ -68,6 +68,8 @@ func (svc *service) NegativeRecord(authCtx *model.AuthContext, reqBody *negative
 	}
 	jobIdStr := helper.ConvertUintToString(jobRes.JobId)
 
+	reqBody.Platform = constant.WebPlatform
+	reqBody.JobID = jobRes.JobId
 	// todo: remove
 	dummyTrxId := helper.GenerateTrx(constant.TrxIdNegativeRecord)
 	if err := svc.dummyLogTrans(&negativeRecordContext{
@@ -246,7 +248,7 @@ func (svc *service) processSingleNegativeRecord(params *negativeRecordContext) e
 }
 
 func (svc *service) logFailedTransaction(params *negativeRecordContext, trxId, msg string, status int) error {
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:   trxId,
 		MemberID:        params.MemberId,
 		CompanyID:       params.CompanyId,
@@ -254,17 +256,13 @@ func (svc *service) logFailedTransaction(params *negativeRecordContext, trxId, m
 		ProductGroupID:  params.ProductGroupId,
 		JobID:           params.JobId,
 		Message:         msg,
-		Status:          status,
+		StatusCode:      status,
 		PricingStrategy: "FREE",
 		Success:         false,
 		LoanNo:          params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Input:    params.Request,
-			DateTime: time.Now().Format(constant.FormatDateAndTime),
-		},
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Request:         params.Request,
+		RequestTime:     time.Now(),
+		ResponseTime:    time.Now(),
 	})
 }
 
@@ -301,7 +299,7 @@ func (svc *service) dummyLogTrans(params *negativeRecordContext, dummyTrxId stri
 		}
 	}
 
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransProCatRequest{
+	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
 		TransactionID:  dummyTrxId,
 		MemberID:       params.MemberId,
 		CompanyID:      params.CompanyId,
@@ -309,19 +307,12 @@ func (svc *service) dummyLogTrans(params *negativeRecordContext, dummyTrxId stri
 		ProductGroupID: params.ProductGroupId,
 		JobID:          params.JobId,
 		Message:        constant.Success,
-		Status:         http.StatusOK,
+		StatusCode:     http.StatusOK,
 		Success:        true,
 		LoanNo:         params.Request.LoanNo,
-		ResponseBody: &transaction.ResponseBody{
-			Data:            dataNegativeRecord{Result: result},
-			Input:           params.Request,
-			TransactionId:   dummyTrxId,
-			PricingStrategy: "FREE",
-			DateTime:        time.Now().Format(constant.FormatDateAndTime),
-		},
-		Data:         dataNegativeRecord{Result: result},
-		RequestBody:  params.Request,
-		RequestTime:  time.Now(),
-		ResponseTime: time.Now(),
+		Data:           dataNegativeRecord{Result: result},
+		Request:        params.Request,
+		RequestTime:    time.Now(),
+		ResponseTime:   time.Now(),
 	})
 }
