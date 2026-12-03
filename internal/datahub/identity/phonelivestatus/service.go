@@ -166,8 +166,8 @@ func (svc *service) BulkPhoneLiveStatus(authCtx *model.AuthContext, file *multip
 			if err := svc.processSingle(&phoneLiveStatusContext{
 				APIKey:         authCtx.APIKey,
 				JobIdStr:       jobIdStr,
-				MemberId:       jobRes.MemberId,
-				CompanyId:      jobRes.CompanyId,
+				MemberId:       authCtx.UserId,
+				CompanyId:      authCtx.CompanyId,
 				ProductId:      subscribedResp.Data.ProductId,
 				ProductGroupId: subscribedResp.Data.Product.ProductGroupId,
 				JobId:          jobRes.JobId,

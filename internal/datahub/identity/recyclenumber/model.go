@@ -22,4 +22,5 @@ type recycleNumberContext struct {
 	ProductGroupId uint                  `json:"product_group_id"`
 	JobId          uint                  `json:"job_id"`
 	Request        *recycleNumberRequest `json:"request"`
+	Data           *dataRecycleNumberAPI `json:"data"`
 }
