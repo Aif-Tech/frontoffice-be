@@ -30,10 +30,10 @@ type repository struct {
 }
 
 type Repository interface {
-	PhoneToNIKAPI(apiKey, trxId string, payload *phoneNIKRequest) (*model.ProCatAPIResponse[dataPhoneNIKAPI], error)
+	PhoneToNIKAPI(apiKey string, payload *phoneNIKRequest) (*model.ProCatAPIResponse[dataPhoneNIKAPI], error)
 }
 
-func (repo *repository) PhoneToNIKAPI(apiKey, trxId string, payload *phoneNIKRequest) (*model.ProCatAPIResponse[dataPhoneNIKAPI], error) {
+func (repo *repository) PhoneToNIKAPI(apiKey string, payload *phoneNIKRequest) (*model.ProCatAPIResponse[dataPhoneNIKAPI], error) {
 	status := "not match"
 	if payload.Phone == "08111111110" && payload.NIK == "3576014403910003" {
 		status = "match"
@@ -45,14 +45,16 @@ func (repo *repository) PhoneToNIKAPI(apiKey, trxId string, payload *phoneNIKReq
 			Status: status,
 		},
 		Input: phoneNIKRequest{
-			Phone:  payload.Phone,
-			NIK:    payload.NIK,
-			LoanNo: payload.LoanNo,
+			Phone:    payload.Phone,
+			NIK:      payload.NIK,
+			LoanNo:   payload.LoanNo,
+			Platform: payload.Platform,
+			JobID:    payload.JobID,
 		},
 		Message:         "Succeed to Request Data",
 		StatusCode:      http.StatusOK,
 		PricingStrategy: "FREE",
-		TransactionId:   trxId,
+		TransactionId:   "dummy",
 		Date:            time.Now().Format(constant.FormatYYYYMMDD),
 	}, nil
 }

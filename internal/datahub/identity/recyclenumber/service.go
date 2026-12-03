@@ -69,6 +69,15 @@ func (svc *service) RecycleNumber(authCtx *model.AuthContext, reqBody *recycleNu
 
 	reqBody.Platform = constant.WebPlatform
 	reqBody.JobID = jobRes.JobId
+	result, err := svc.repo.RecycleNumberAPI(authCtx.APIKey, reqBody)
+	if err != nil {
+		if err := svc.jobService.FinalizeFailedJob(jobIdStr); err != nil {
+			return nil, err
+		}
+
+		return nil, apperror.MapRepoError(err, "failed to process recycle number")
+	}
+
 	// todo: remove
 	dummyTrxId := helper.GenerateTrx(constant.TrxIdRecycleNumber)
 	if err := svc.dummyLogTrans(&recycleNumberContext{
@@ -82,17 +91,9 @@ func (svc *service) RecycleNumber(authCtx *model.AuthContext, reqBody *recycleNu
 		ProductGroupId: subscribedResp.Data.Product.ProductGroupId,
 		JobId:          jobRes.JobId,
 		Request:        reqBody,
+		Data:           &result.Data,
 	}, dummyTrxId); err != nil {
 		return nil, apperror.MapRepoError(err, constant.FailedCreateJob)
-	}
-
-	result, err := svc.repo.RecycleNumberAPI(authCtx.APIKey, jobIdStr, reqBody)
-	if err != nil {
-		if err := svc.jobService.FinalizeFailedJob(jobIdStr); err != nil {
-			return nil, err
-		}
-
-		return nil, apperror.MapRepoError(err, "failed to process recycle number")
 	}
 
 	if err := svc.jobService.FinalizeJob(jobIdStr); err != nil {
@@ -269,25 +270,29 @@ func (svc *service) logFailedTransaction(params *recycleNumberContext, trxId, ms
 
 // todo: remove
 func (svc *service) dummyLogTrans(params *recycleNumberContext, dummyTrxId string) error {
+	requestTime := time.Now()
 	status := "phone number is never recycled"
 	if params.Request.Phone == "08111111110" {
 		status = "phone number has been recycled"
 	}
 
 	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
-		TransactionID:  dummyTrxId,
-		MemberID:       params.MemberId,
-		CompanyID:      params.CompanyId,
-		ProductID:      params.ProductId,
-		ProductGroupID: params.ProductGroupId,
-		JobID:          params.JobId,
-		Message:        constant.Success,
-		StatusCode:     http.StatusOK,
-		Success:        true,
-		LoanNo:         params.Request.LoanNo,
-		Request:        params.Request,
-		RequestTime:    time.Now(),
-		ResponseTime:   time.Now(),
+		TransactionID:   dummyTrxId,
+		MemberID:        params.MemberId,
+		CompanyID:       params.CompanyId,
+		ProductID:       params.ProductId,
+		ProductGroupID:  params.ProductGroupId,
+		JobID:           params.JobId,
+		Message:         constant.Success,
+		StatusCode:      http.StatusOK,
+		Success:         true,
+		Platform:        constant.WebPlatform,
+		PricingStrategy: "FREE",
+		LoanNo:          params.Request.LoanNo,
+		Request:         params.Request,
+		RequestTime:     time.Now(),
+		ResponseTime:    time.Now(),
+		Duration:        time.Since(requestTime),
 		Data: dataRecycleNumberAPI{
 			Status: status,
 		},

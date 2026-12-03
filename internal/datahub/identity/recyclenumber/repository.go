@@ -30,10 +30,10 @@ type repository struct {
 }
 
 type Repository interface {
-	RecycleNumberAPI(apiKey, trxId string, payload *recycleNumberRequest) (*model.ProCatAPIResponse[dataRecycleNumberAPI], error)
+	RecycleNumberAPI(apiKey string, payload *recycleNumberRequest) (*model.ProCatAPIResponse[dataRecycleNumberAPI], error)
 }
 
-func (repo *repository) RecycleNumberAPI(apiKey, trxId string, payload *recycleNumberRequest) (*model.ProCatAPIResponse[dataRecycleNumberAPI], error) {
+func (repo *repository) RecycleNumberAPI(apiKey string, payload *recycleNumberRequest) (*model.ProCatAPIResponse[dataRecycleNumberAPI], error) {
 	status := "phone number is never recycled"
 	if payload.Phone == "08111111110" {
 		status = "phone number has been recycled"
@@ -51,7 +51,7 @@ func (repo *repository) RecycleNumberAPI(apiKey, trxId string, payload *recycleN
 		Message:         "Succeed to Request Data",
 		StatusCode:      http.StatusOK,
 		PricingStrategy: "FREE",
-		TransactionId:   trxId,
+		TransactionId:   "dummy",
 		Date:            time.Now().Format(constant.FormatYYYYMMDD),
 	}, nil
 }

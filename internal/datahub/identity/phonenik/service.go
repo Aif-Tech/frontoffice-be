@@ -67,7 +67,9 @@ func (svc *service) PhoneNIK(authCtx *model.AuthContext, reqBody *phoneNIKReques
 	}
 	jobIdStr := helper.ConvertUintToString(jobRes.JobId)
 
-	result, err := svc.repo.PhoneToNIKAPI(authCtx.APIKey, jobIdStr, reqBody)
+	reqBody.Platform = constant.WebPlatform
+	reqBody.JobID = jobRes.JobId
+	result, err := svc.repo.PhoneToNIKAPI(authCtx.APIKey, reqBody)
 	if err != nil {
 		if err := svc.jobService.FinalizeFailedJob(jobIdStr); err != nil {
 			return nil, err
@@ -76,12 +78,6 @@ func (svc *service) PhoneNIK(authCtx *model.AuthContext, reqBody *phoneNIKReques
 		return nil, apperror.MapRepoError(err, "failed to process phone to nik matching")
 	}
 
-	if err := svc.jobService.FinalizeJob(jobIdStr); err != nil {
-		return nil, err
-	}
-
-	reqBody.Platform = constant.WebPlatform
-	reqBody.JobID = jobRes.JobId
 	// todo: remove
 	dummyTrxId := helper.GenerateTrx(constant.TrxIdPhoneNIK)
 	if err := svc.dummyLogTrans(&phoneNIKContext{
@@ -98,6 +94,10 @@ func (svc *service) PhoneNIK(authCtx *model.AuthContext, reqBody *phoneNIKReques
 		Data:           &result.Data,
 	}, dummyTrxId); err != nil {
 		return nil, apperror.MapRepoError(err, constant.FailedCreateJob)
+	}
+
+	if err := svc.jobService.FinalizeJob(jobIdStr); err != nil {
+		return nil, err
 	}
 
 	if err := svc.operationRepo.AddLogOperation(&operation.AddLogRequest{
@@ -233,6 +233,15 @@ func (svc *service) processSinglePhoneNIK(params *phoneNIKContext) error {
 		return apperror.BadRequest(err.Error())
 	}
 
+	result, err := svc.repo.PhoneToNIKAPI(params.APIKey, params.Request)
+	if err != nil {
+		_ = svc.logFailedTransaction(params, trxId, err.Error(), http.StatusBadGateway)
+		_ = svc.jobService.FinalizeFailedJob(params.JobIdStr)
+
+		return apperror.Internal("failed to process recycle number", err)
+	}
+
+	params.Data = &result.Data
 	if err := svc.dummyLogTrans(params, trxId); err != nil {
 		_ = svc.logFailedTransaction(params, trxId, err.Error(), http.StatusBadGateway)
 		_ = svc.jobService.FinalizeFailedJob(params.JobIdStr)
@@ -272,19 +281,21 @@ func (svc *service) logFailedTransaction(params *phoneNIKContext, trxId, msg str
 // todo: remove
 func (svc *service) dummyLogTrans(params *phoneNIKContext, dummyTrxId string) error {
 	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
-		TransactionID:  dummyTrxId,
-		MemberID:       params.MemberId,
-		CompanyID:      params.CompanyId,
-		ProductID:      params.ProductId,
-		ProductGroupID: params.ProductGroupId,
-		JobID:          params.JobId,
-		Message:        constant.Success,
-		StatusCode:     http.StatusOK,
-		Success:        true,
-		LoanNo:         params.Request.LoanNo,
-		Data:           params.Data,
-		Request:        params.Request,
-		RequestTime:    time.Now(),
-		ResponseTime:   time.Now(),
+		TransactionID:   dummyTrxId,
+		MemberID:        params.MemberId,
+		CompanyID:       params.CompanyId,
+		ProductID:       params.ProductId,
+		ProductGroupID:  params.ProductGroupId,
+		JobID:           params.JobId,
+		Message:         constant.Success,
+		StatusCode:      http.StatusOK,
+		Success:         true,
+		Platform:        constant.WebPlatform,
+		PricingStrategy: "FREE",
+		LoanNo:          params.Request.LoanNo,
+		Data:            params.Data,
+		Request:         params.Request,
+		RequestTime:     time.Now(),
+		ResponseTime:    time.Now(),
 	})
 }

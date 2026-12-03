@@ -67,6 +67,7 @@ type LogTransDatahubRequest struct {
 	Success         bool          `json:"success"` // true or false
 	Message         string        `json:"message"`
 	PricingStrategy string        `json:"pricing_strategy"` //PAY , FREE
+	Platform        string        `json:"platform"`
 	LoanNo          string        `json:"loan_no"`
 	Notes           string        `json:"notes"`
 	Duration        time.Duration `json:"duration" format:"duration" example:"2h30m"`
