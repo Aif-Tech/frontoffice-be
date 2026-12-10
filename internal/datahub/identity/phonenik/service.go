@@ -215,6 +215,8 @@ func (svc *service) processSinglePhoneNIK(params *phoneNIKContext) error {
 		return apperror.BadRequest(err.Error())
 	}
 
+	params.Request.JobId = params.JobId
+	params.Request.Platform = constant.WebPlatform
 	_, err := svc.repo.PhoneToNIKAPI(params.APIKey, params.Request)
 	if err != nil {
 		_ = svc.logFailedTransaction(params, trxId, err.Error(), http.StatusBadGateway)
