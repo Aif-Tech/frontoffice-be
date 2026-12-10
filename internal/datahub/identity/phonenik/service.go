@@ -68,7 +68,7 @@ func (svc *service) PhoneNIK(authCtx *model.AuthContext, reqBody *phoneNIKReques
 	jobIdStr := helper.ConvertUintToString(jobRes.JobId)
 
 	reqBody.Platform = constant.WebPlatform
-	reqBody.JobID = jobRes.JobId
+	reqBody.JobId = jobRes.JobId
 	result, err := svc.repo.PhoneToNIKAPI(authCtx.APIKey, reqBody)
 	if err != nil {
 		if err := svc.jobService.FinalizeFailedJob(jobIdStr); err != nil {
@@ -76,24 +76,6 @@ func (svc *service) PhoneNIK(authCtx *model.AuthContext, reqBody *phoneNIKReques
 		}
 
 		return nil, apperror.MapRepoError(err, "failed to process phone to nik matching")
-	}
-
-	// todo: remove
-	dummyTrxId := helper.GenerateTrx(constant.TrxIdPhoneNIK)
-	if err := svc.dummyLogTrans(&phoneNIKContext{
-		APIKey:         authCtx.APIKey,
-		JobIdStr:       jobIdStr,
-		MemberIdStr:    authCtx.UserIdStr(),
-		CompanyIdStr:   authCtx.CompanyIdStr(),
-		MemberId:       authCtx.UserId,
-		CompanyId:      authCtx.CompanyId,
-		ProductId:      subscribedResp.Data.ProductId,
-		ProductGroupId: subscribedResp.Data.Product.ProductGroupId,
-		JobId:          jobRes.JobId,
-		Request:        reqBody,
-		Data:           &result.Data,
-	}, dummyTrxId); err != nil {
-		return nil, apperror.MapRepoError(err, constant.FailedCreateJob)
 	}
 
 	if err := svc.jobService.FinalizeJob(jobIdStr); err != nil {
@@ -161,7 +143,7 @@ func (svc *service) BulkPhoneNIK(authCtx *model.AuthContext, file *multipart.Fil
 		requests = append(requests, &phoneNIKRequest{
 			NIK:    rec[0],
 			Phone:  rec[1],
-			LoanNo: rec[2],
+			LoanId: rec[2],
 		})
 	}
 
@@ -233,29 +215,13 @@ func (svc *service) processSinglePhoneNIK(params *phoneNIKContext) error {
 		return apperror.BadRequest(err.Error())
 	}
 
-	result, err := svc.repo.PhoneToNIKAPI(params.APIKey, params.Request)
+	_, err := svc.repo.PhoneToNIKAPI(params.APIKey, params.Request)
 	if err != nil {
 		_ = svc.logFailedTransaction(params, trxId, err.Error(), http.StatusBadGateway)
 		_ = svc.jobService.FinalizeFailedJob(params.JobIdStr)
 
-		return apperror.Internal("failed to process recycle number", err)
+		return apperror.Internal("failed to process phone to nik matching", err)
 	}
-
-	params.Data = &result.Data
-	if err := svc.dummyLogTrans(params, trxId); err != nil {
-		_ = svc.logFailedTransaction(params, trxId, err.Error(), http.StatusBadGateway)
-		_ = svc.jobService.FinalizeFailedJob(params.JobIdStr)
-
-		return apperror.Internal("failed to process phone to nik request", err)
-	}
-
-	// _, err := svc.repo.PhoneToNIKAPI(params.APIKey, trxId, params.Request)
-	// if err != nil {
-	// 	_ = svc.logFailedTransaction(params, trxId, err.Error(), http.StatusBadGateway)
-	// 	_ = svc.jobService.FinalizeFailedJob(params.JobIdStr)
-
-	// 	return apperror.Internal("failed to process recycle number", err)
-	// }
 
 	return nil
 }
@@ -271,31 +237,9 @@ func (svc *service) logFailedTransaction(params *phoneNIKContext, trxId, msg str
 		Message:        msg,
 		StatusCode:     status,
 		Success:        false,
-		LoanNo:         params.Request.LoanNo,
+		LoanNo:         params.Request.LoanId,
 		Request:        params.Request,
 		RequestTime:    time.Now(),
 		ResponseTime:   time.Now(),
-	})
-}
-
-// todo: remove
-func (svc *service) dummyLogTrans(params *phoneNIKContext, dummyTrxId string) error {
-	return svc.transactionRepo.CreateLogTransAPI(&transaction.LogTransDatahubRequest{
-		TransactionID:   dummyTrxId,
-		MemberID:        params.MemberId,
-		CompanyID:       params.CompanyId,
-		ProductID:       params.ProductId,
-		ProductGroupID:  params.ProductGroupId,
-		JobID:           params.JobId,
-		Message:         constant.Success,
-		StatusCode:      http.StatusOK,
-		Success:         true,
-		Platform:        constant.WebPlatform,
-		PricingStrategy: "FREE",
-		LoanNo:          params.Request.LoanNo,
-		Data:            params.Data,
-		Request:         params.Request,
-		RequestTime:     time.Now(),
-		ResponseTime:    time.Now(),
 	})
 }
