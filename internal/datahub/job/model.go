@@ -55,6 +55,7 @@ type logTransInput struct {
 	NPWP        *string `json:"npwp,omitempty"`
 	NPWPOrNIK   *string `json:"npwp_or_nik,omitempty"`
 	LoanNo      string  `json:"loan_no,omitempty"`
+	LoanId      string  `json:"loan_id,omitempty"`
 	CompanyName *string `json:"company_name,omitempty"`
 }
 

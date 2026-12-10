@@ -3,7 +3,7 @@ package phonenik
 type phoneNIKRequest struct {
 	Phone    string `json:"phone_number" validate:"required~Phone Number cannot be empty, indophone, min(9)"`
 	NIK      string `json:"nik" validate:"required~NIK cannot be empty., numeric~ID Card No is only number, length(16)~ID Card No must be 16 digit number."`
-	LoanId   string `json:"loan_id" validate:"required~Loan No cannot be empty."`
+	LoanId   string `json:"loan_id" validate:"required~Loan ID cannot be empty."`
 	Platform string `json:"platform"`
 	JobId    uint   `json:"job_id"`
 }
